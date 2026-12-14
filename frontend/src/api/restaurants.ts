@@ -1,0 +1,91 @@
+const API_BASE_URL = import.meta.env.VITE_API_URL ?? 'http://localhost:8000'
+
+export interface Restaurant {
+  id: number
+  name: string
+  cuisine: string
+  location: string
+  rating: number | null
+  notes: string
+  is_favorite: boolean
+}
+
+export interface RestaurantCreate {
+  name: string
+  cuisine: string
+  location?: string
+  rating?: number | null
+  notes?: string
+  is_favorite?: boolean
+}
+
+export interface RestaurantUpdate {
+  name?: string
+  cuisine?: string
+  location?: string
+  rating?: number | null
+  notes?: string
+  is_favorite?: boolean
+}
+
+async function request<T>(path: string, init?: RequestInit): Promise<T> {
+  const response = await fetch(`${API_BASE_URL}${path}`, {
+    ...init,
+    headers: {
+      'Content-Type': 'application/json',
+      ...init?.headers,
+    },
+  })
+
+  if (!response.ok) {
+    let message = `Request failed with status ${response.status}`
+    try {
+      const errorBody = await response.json()
+      if (typeof errorBody?.detail === 'string') {
+        message = errorBody.detail
+      }
+    } catch {
+      // Ignore JSON parse errors on non-JSON error responses
+    }
+    throw new Error(message)
+  }
+
+  if (response.status === 204) {
+    return undefined as T
+  }
+
+  return response.json() as Promise<T>
+}
+
+export const restaurantsApi = {
+  health: () => request<{ status: string; app: string }>('/api/health'),
+
+  list: (params?: { favorite?: boolean; search?: string }) => {
+    const query = new URLSearchParams()
+    if (params?.favorite !== undefined) {
+      query.set('favorite', String(params.favorite))
+    }
+    if (params?.search?.trim()) {
+      query.set('search', params.search.trim())
+    }
+    const qs = query.toString()
+    return request<Restaurant[]>(`/api/restaurants${qs ? `?${qs}` : ''}`)
+  },
+
+  create: (payload: RestaurantCreate) =>
+    request<Restaurant>('/api/restaurants', {
+      method: 'POST',
+      body: JSON.stringify(payload),
+    }),
+
+  update: (id: number, payload: RestaurantUpdate) =>
+    request<Restaurant>(`/api/restaurants/${id}`, {
+      method: 'PATCH',
+      body: JSON.stringify(payload),
+    }),
+
+  remove: (id: number) =>
+    request<void>(`/api/restaurants/${id}`, {
+      method: 'DELETE',
+    }),
+}
