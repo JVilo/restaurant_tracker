@@ -1,5 +1,11 @@
 const API_BASE_URL = import.meta.env.VITE_API_URL ?? 'http://localhost:8000'
 
+export interface DishItem {
+  name: string
+  rating: number | null
+  comment: string
+}
+
 export interface Restaurant {
   id: number
   name: string
@@ -8,6 +14,7 @@ export interface Restaurant {
   rating: number | null
   notes: string
   is_favorite: boolean
+  dishes: DishItem[]
 }
 
 export interface RestaurantCreate {
@@ -17,6 +24,7 @@ export interface RestaurantCreate {
   rating?: number | null
   notes?: string
   is_favorite?: boolean
+  dishes?: DishItem[]
 }
 
 export interface RestaurantUpdate {
@@ -26,6 +34,7 @@ export interface RestaurantUpdate {
   rating?: number | null
   notes?: string
   is_favorite?: boolean
+  dishes?: DishItem[]
 }
 
 async function request<T>(path: string, init?: RequestInit): Promise<T> {

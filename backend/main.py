@@ -13,22 +13,30 @@ app.add_middleware(
 )
 
 
+class DishItem(BaseModel):
+    name: str = Field(..., min_length=1, max_length=120)
+    rating: int | None = Field(default=None, ge=1, le=5)
+    comment: str = Field(default="", max_length=300)
+
+
 class RestaurantCreate(BaseModel):
     name: str = Field(..., min_length=1, max_length=120)
     cuisine: str = Field(..., min_length=1, max_length=80)
     location: str = Field(default="", max_length=120)
-    rating: float | None = Field(default=None, ge=1, le=5)
+    rating: int | None = Field(default=None, ge=1, le=5)
     notes: str = Field(default="", max_length=500)
     is_favorite: bool = False
+    dishes: list[DishItem] = Field(default_factory=list)
 
 
 class RestaurantUpdate(BaseModel):
     name: str | None = Field(default=None, min_length=1, max_length=120)
     cuisine: str | None = Field(default=None, min_length=1, max_length=80)
     location: str | None = Field(default=None, max_length=120)
-    rating: float | None = Field(default=None, ge=1, le=5)
+    rating: int | None = Field(default=None, ge=1, le=5)
     notes: str | None = Field(default=None, max_length=500)
     is_favorite: bool | None = None
+    dishes: list[DishItem] | None = None
 
 
 class RestaurantResponse(RestaurantCreate):
@@ -41,9 +49,16 @@ restaurants_db: list[RestaurantResponse] = [
         name="Pasta Corner",
         cuisine="Italian",
         location="City Center",
-        rating=4.5,
-        notes="Great handmade tagliatelle",
+        rating=5,
+        notes="Cozy spot, great service",
         is_favorite=True,
+        dishes=[
+            DishItem(
+                name="Tagliatelle al Ragù",
+                rating=5,
+                comment="Fresh homemade pasta and rich sauce",
+            )
+        ],
     )
 ]
 next_id = 2

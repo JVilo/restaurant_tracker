@@ -101,3 +101,30 @@
   background-color: var(--accent-hover);
   border-color: var(--accent-hover);
 }
+
+.form-card label {
+  display: block;
+  font-size: 0.875rem;
+  font-weight: 500;
+  margin-bottom: 6px;
+  color: var(--foreground);
+}
+
+.form-card input[type='text'],
+.form-card input[type='number'],
+.form-card textarea {
+  width: 100%;
+  padding: 9px 12px;
+  border-radius: 8px;
+  border: 1px solid var(--border);
+  background-color: var(--background);
+  color: var(--foreground);
+  font-family: inherit;
+  font-size: 0.95rem;
+}
+
+.form-card input:focus,
+.form-card textarea:focus {
+  outline: 2px solid var(--accent);
+  outline-offset: 1px;
+}
