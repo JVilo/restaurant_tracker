@@ -1,4 +1,20 @@
 services:
+  db:
+    image: postgres:17-alpine
+    environment:
+      POSTGRES_USER: restaurant_user
+      POSTGRES_PASSWORD: restaurant_dev_password
+      POSTGRES_DB: restaurant_tracker
+    ports:
+      - "5432:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U restaurant_user -d restaurant_tracker"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+
   backend:
     build:
       context: ./backend
@@ -8,6 +24,11 @@ services:
     volumes:
       - ./backend:/app
       - /app/.venv
+    environment:
+      - DATABASE_URL=postgresql+asyncpg://restaurant_user:restaurant_dev_password@db:5432/restaurant_tracker
+    depends_on:
+      db:
+        condition: service_healthy
 
   frontend:
     build:
@@ -22,4 +43,5 @@ services:
       - VITE_API_URL=http://localhost:8000
 
 volumes:
+  postgres_data:
   frontend_node_modules:
