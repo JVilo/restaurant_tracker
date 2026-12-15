@@ -5,3 +5,4 @@
 | 13.12. | 0.5 | aloitin projektin |
 | 14.12. | 1.0 | alustin backendiä |
 | 14.12. | 2.0 | frontendin alustava rakenne. Ulkonäön suunnittelu |
+| 15.12. | 2.0 | backendin CRUD-toiminnallisuudet. Frontend alustava ravintola näkymä |
