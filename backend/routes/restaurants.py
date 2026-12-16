@@ -4,9 +4,16 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from config.db import get_db
 from models import Dish, Restaurant
-from schemas import RestaurantCreate, RestaurantResponse, RestaurantUpdate
+from schemas import DishCreate, RestaurantCreate, RestaurantResponse, RestaurantUpdate
 
 router = APIRouter(prefix="/api/restaurants", tags=["restaurants"])
+
+
+def compute_restaurant_rating(dishes: list[Dish] | list[DishCreate]) -> int | None:
+    ratings = [d.rating for d in dishes if d.rating is not None]
+    if not ratings:
+        return None
+    return round(sum(ratings) / len(ratings))
 
 
 @router.get("", response_model=list[RestaurantResponse])
@@ -26,7 +33,6 @@ async def list_restaurants(
             or_(
                 Restaurant.name.ilike(pattern),
                 Restaurant.cuisine.ilike(pattern),
-                Restaurant.location.ilike(pattern),
             )
         )
 
@@ -39,17 +45,18 @@ async def create_restaurant(
     payload: RestaurantCreate,
     db: AsyncSession = Depends(get_db),
 ) -> Restaurant:
+    dish_models = [
+        Dish(name=d.name, rating=d.rating, comment=d.comment)
+        for d in payload.dishes
+    ]
+    computed_rating = compute_restaurant_rating(payload.dishes)
+
     restaurant = Restaurant(
         name=payload.name,
         cuisine=payload.cuisine,
-        location=payload.location,
-        rating=payload.rating,
-        notes=payload.notes,
+        rating=computed_rating if computed_rating is not None else payload.rating,
         is_favorite=payload.is_favorite,
-        dishes=[
-            Dish(name=d.name, rating=d.rating, comment=d.comment)
-            for d in payload.dishes
-        ],
+        dishes=dish_models,
     )
     db.add(restaurant)
     await db.commit()
@@ -69,10 +76,12 @@ async def update_restaurant(
 
     updates = payload.model_dump(exclude_unset=True)
     if "dishes" in updates and updates["dishes"] is not None:
-        restaurant.dishes = [
+        new_dishes = [
             Dish(name=d["name"], rating=d["rating"], comment=d["comment"])
             for d in updates.pop("dishes")
         ]
+        restaurant.dishes = new_dishes
+        restaurant.rating = compute_restaurant_rating(new_dishes)
 
     for field, value in updates.items():
         setattr(restaurant, field, value)

@@ -1,4 +1,4 @@
-import { useState, type FormEvent } from 'react'
+import { useMemo, useState, type FormEvent } from 'react'
 import { restaurantsApi, type DishItem, type Restaurant } from '../api/restaurants'
 
 interface AddRestaurantFormProps {
@@ -62,9 +62,6 @@ function StarRating({ value, onChange, label }: StarRatingProps) {
 export function AddRestaurantForm({ onAdded }: AddRestaurantFormProps) {
   const [name, setName] = useState('')
   const [cuisine, setCuisine] = useState('')
-  const [location, setLocation] = useState('')
-  const [rating, setRating] = useState<number | null>(null)
-  const [notes, setNotes] = useState('')
   const [isFavorite, setIsFavorite] = useState(false)
   const [dishes, setDishes] = useState<DishItem[]>([])
 
@@ -90,6 +87,15 @@ export function AddRestaurantForm({ onAdded }: AddRestaurantFormProps) {
     setDishes((prev) => prev.filter((_, i) => i !== index))
   }
 
+  const calculatedRating = useMemo(() => {
+    const ratedDishes = dishes
+      .map((d) => d.rating)
+      .filter((r): r is number => r !== null)
+    if (ratedDishes.length === 0) return null
+    const avg = ratedDishes.reduce((sum, r) => sum + r, 0) / ratedDishes.length
+    return Math.round(avg)
+  }, [dishes])
+
   const handleSubmit = async (e: FormEvent) => {
     e.preventDefault()
     setSubmitting(true)
@@ -108,18 +114,13 @@ export function AddRestaurantForm({ onAdded }: AddRestaurantFormProps) {
       const created = await restaurantsApi.create({
         name: name.trim(),
         cuisine: cuisine.trim(),
-        location: location.trim(),
-        rating,
-        notes: notes.trim(),
+        rating: calculatedRating,
         is_favorite: isFavorite,
         dishes: cleanedDishes,
       })
 
       setName('')
       setCuisine('')
-      setLocation('')
-      setRating(null)
-      setNotes('')
       setIsFavorite(false)
       setDishes([])
       setSuccess(true)
@@ -135,9 +136,9 @@ export function AddRestaurantForm({ onAdded }: AddRestaurantFormProps) {
     <form className="form-card" onSubmit={handleSubmit}>
       <div style={{ display: 'grid', gap: '14px' }}>
         <div>
-          <label htmlFor="name">Name *</label>
+          <label htmlFor="restaurant-name">Name *</label>
           <input
-            id="name"
+            id="restaurant-name"
             type="text"
             required
             value={name}
@@ -155,26 +156,6 @@ export function AddRestaurantForm({ onAdded }: AddRestaurantFormProps) {
             value={cuisine}
             onChange={(e) => setCuisine(e.target.value)}
             placeholder="e.g. Italian"
-          />
-        </div>
-
-        <div>
-          <label htmlFor="location">Location</label>
-          <input
-            id="location"
-            type="text"
-            value={location}
-            onChange={(e) => setLocation(e.target.value)}
-            placeholder="e.g. City Center"
-          />
-        </div>
-
-        <div>
-          <label>Overall Rating</label>
-          <StarRating
-            value={rating}
-            onChange={setRating}
-            label="Overall restaurant rating"
           />
         </div>
 
@@ -243,17 +224,13 @@ export function AddRestaurantForm({ onAdded }: AddRestaurantFormProps) {
               />
             </div>
           ))}
-        </div>
 
-        <div>
-          <label htmlFor="notes">General Notes</label>
-          <textarea
-            id="notes"
-            rows={3}
-            value={notes}
-            onChange={(e) => setNotes(e.target.value)}
-            placeholder="Atmosphere, service, would you return, etc."
-          />
+          <p style={{ margin: 0, fontSize: '0.875rem', color: 'var(--muted)' }}>
+            Overall rating from rated dishes:{' '}
+            <strong style={{ color: 'var(--foreground)' }}>
+              {calculatedRating !== null ? `${calculatedRating} / 5 ★` : 'No rated dishes yet'}
+            </strong>
+          </p>
         </div>
 
         <label style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>

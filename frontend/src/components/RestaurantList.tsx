@@ -27,6 +27,19 @@ function formatCuisineLabel(value: string) {
   return trimmed.charAt(0).toUpperCase() + trimmed.slice(1)
 }
 
+function getDishBasedRating(restaurant: Restaurant): number | null {
+  const dishRatings = restaurant.dishes
+    .map((d) => d.rating)
+    .filter((r): r is number => r !== null)
+
+  if (dishRatings.length > 0) {
+    const avg = dishRatings.reduce((sum, r) => sum + r, 0) / dishRatings.length
+    return Math.round(avg)
+  }
+
+  return restaurant.rating
+}
+
 export function RestaurantList({ favoritesOnly = false, refreshKey = 0 }: RestaurantListProps) {
   const [restaurants, setRestaurants] = useState<Restaurant[]>([])
   const [search, setSearch] = useState('')
@@ -98,9 +111,13 @@ export function RestaurantList({ favoritesOnly = false, refreshKey = 0 }: Restau
 
     const sorted = [...filtered]
     if (sortBy === 'rating-desc') {
-      sorted.sort((a, b) => (b.rating ?? -1) - (a.rating ?? -1))
+      sorted.sort(
+        (a, b) => (getDishBasedRating(b) ?? -1) - (getDishBasedRating(a) ?? -1)
+      )
     } else if (sortBy === 'rating-asc') {
-      sorted.sort((a, b) => (a.rating ?? 99) - (b.rating ?? 99))
+      sorted.sort(
+        (a, b) => (getDishBasedRating(a) ?? 99) - (getDishBasedRating(b) ?? 99)
+      )
     } else if (sortBy === 'name-asc') {
       sorted.sort((a, b) => a.name.localeCompare(b.name))
     }
@@ -146,7 +163,7 @@ export function RestaurantList({ favoritesOnly = false, refreshKey = 0 }: Restau
           type="search"
           value={search}
           onChange={(e) => setSearch(e.target.value)}
-          placeholder="Search by name, cuisine, or location..."
+          placeholder="Search by name or cuisine..."
           aria-label="Search restaurants"
           style={{
             flex: '1 1 240px',
@@ -227,6 +244,7 @@ export function RestaurantList({ favoritesOnly = false, refreshKey = 0 }: Restau
       <div style={{ display: 'grid', gap: '14px' }}>
         {visibleRestaurants.map((restaurant) => {
           const isConfirming = confirmDeleteId === restaurant.id
+          const dishRating = getDishBasedRating(restaurant)
 
           return (
             <article
@@ -258,15 +276,10 @@ export function RestaurantList({ favoritesOnly = false, refreshKey = 0 }: Restau
                       {restaurant.cuisine}
                     </span>
                   </div>
-                  {restaurant.location && (
-                    <p style={{ margin: '4px 0 0', fontSize: '0.9rem', color: 'var(--muted)' }}>
-                      {restaurant.location}
-                    </p>
-                  )}
                 </div>
 
                 <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap' }}>
-                  {renderStars(restaurant.rating)}
+                  {renderStars(dishRating)}
                   <button
                     type="button"
                     className="btn"
@@ -311,10 +324,6 @@ export function RestaurantList({ favoritesOnly = false, refreshKey = 0 }: Restau
                   )}
                 </div>
               </div>
-
-              {restaurant.notes && (
-                <p style={{ margin: 0, fontSize: '0.95rem' }}>{restaurant.notes}</p>
-              )}
 
               {restaurant.dishes.length > 0 && (
                 <div

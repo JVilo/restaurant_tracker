@@ -1,46 +1,36 @@
-export type ActiveTab = 'restaurants' | 'favorites' | 'add'
+import { NavLink } from 'react-router-dom'
 
-interface NavbarProps {
-  activeTab: ActiveTab
-  onSelectTab: (tab: ActiveTab) => void
-}
-
-function Navbar({ activeTab, onSelectTab }: NavbarProps) {
-  const handleNav = (e: React.MouseEvent, tab: ActiveTab) => {
-    e.preventDefault()
-    onSelectTab(tab)
-  }
-
+function Navbar() {
   return (
     <nav className="navbar">
-      <div className="navbar-brand">Restaurant Tracker</div>
+      <NavLink to="/" className="navbar-brand">
+        Restaurant Tracker
+      </NavLink>
       <ul className="navbar-links">
         <li>
-          <a
-            href="#restaurants"
-            className={activeTab === 'restaurants' ? 'active' : ''}
-            onClick={(e) => handleNav(e, 'restaurants')}
+          <NavLink
+            to="/"
+            end
+            className={({ isActive }) => (isActive ? 'active' : '')}
           >
             Restaurants
-          </a>
+          </NavLink>
         </li>
         <li>
-          <a
-            href="#favorites"
-            className={activeTab === 'favorites' ? 'active' : ''}
-            onClick={(e) => handleNav(e, 'favorites')}
+          <NavLink
+            to="/favorites"
+            className={({ isActive }) => (isActive ? 'active' : '')}
           >
             Favorites
-          </a>
+          </NavLink>
         </li>
         <li>
-          <a
-            href="#add"
-            className={activeTab === 'add' ? 'active' : ''}
-            onClick={(e) => handleNav(e, 'add')}
+          <NavLink
+            to="/addrestaurant"
+            className={({ isActive }) => (isActive ? 'active' : '')}
           >
-            Add
-          </a>
+            Add Restaurant
+          </NavLink>
         </li>
       </ul>
     </nav>
