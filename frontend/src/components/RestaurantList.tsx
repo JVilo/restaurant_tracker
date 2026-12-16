@@ -1,9 +1,16 @@
 import { useEffect, useMemo, useState } from 'react'
-import { restaurantsApi, type Restaurant } from '../api/restaurants'
+import { restaurantsApi, type DishItem, type Restaurant } from '../api/restaurants'
 
 interface RestaurantListProps {
   favoritesOnly?: boolean
   refreshKey?: number
+}
+
+interface EditDraft {
+  name: string
+  cuisine: string
+  is_favorite: boolean
+  dishes: DishItem[]
 }
 
 type SortBy = 'default' | 'rating-desc' | 'rating-asc' | 'name-asc'
@@ -21,14 +28,51 @@ function renderStars(rating: number | null) {
   )
 }
 
+function StarPicker({
+  value,
+  onChange,
+  label,
+}: {
+  value: number | null
+  onChange: (value: number | null) => void
+  label: string
+}) {
+  return (
+    <div style={{ display: 'flex', alignItems: 'center', gap: '2px' }}>
+      {[1, 2, 3, 4, 5].map((star) => {
+        const filled = value !== null && star <= value
+        return (
+          <button
+            key={star}
+            type="button"
+            onClick={() => onChange(value === star ? null : star)}
+            aria-label={`${label}: ${star} out of 5 stars`}
+            style={{
+              background: 'none',
+              border: 'none',
+              padding: '2px',
+              cursor: 'pointer',
+              fontSize: '1.15rem',
+              lineHeight: 1,
+              color: filled ? '#f59e0b' : 'var(--muted)',
+            }}
+          >
+            {filled ? '★' : '☆'}
+          </button>
+        )
+      })}
+    </div>
+  )
+}
+
 function formatCuisineLabel(value: string) {
   const trimmed = value.trim()
   if (!trimmed) return ''
   return trimmed.charAt(0).toUpperCase() + trimmed.slice(1)
 }
 
-function getDishBasedRating(restaurant: Restaurant): number | null {
-  const dishRatings = restaurant.dishes
+function computeRatingFromDishes(dishes: DishItem[], fallback: number | null = null): number | null {
+  const dishRatings = dishes
     .map((d) => d.rating)
     .filter((r): r is number => r !== null)
 
@@ -37,7 +81,7 @@ function getDishBasedRating(restaurant: Restaurant): number | null {
     return Math.round(avg)
   }
 
-  return restaurant.rating
+  return fallback
 }
 
 export function RestaurantList({ favoritesOnly = false, refreshKey = 0 }: RestaurantListProps) {
@@ -49,6 +93,9 @@ export function RestaurantList({ favoritesOnly = false, refreshKey = 0 }: Restau
   const [error, setError] = useState<string | null>(null)
   const [busyId, setBusyId] = useState<number | null>(null)
   const [confirmDeleteId, setConfirmDeleteId] = useState<number | null>(null)
+
+  const [editingId, setEditingId] = useState<number | null>(null)
+  const [editDraft, setEditDraft] = useState<EditDraft | null>(null)
 
   useEffect(() => {
     let active = true
@@ -112,11 +159,15 @@ export function RestaurantList({ favoritesOnly = false, refreshKey = 0 }: Restau
     const sorted = [...filtered]
     if (sortBy === 'rating-desc') {
       sorted.sort(
-        (a, b) => (getDishBasedRating(b) ?? -1) - (getDishBasedRating(a) ?? -1)
+        (a, b) =>
+          (computeRatingFromDishes(b.dishes, b.rating) ?? -1) -
+          (computeRatingFromDishes(a.dishes, a.rating) ?? -1)
       )
     } else if (sortBy === 'rating-asc') {
       sorted.sort(
-        (a, b) => (getDishBasedRating(a) ?? 99) - (getDishBasedRating(b) ?? 99)
+        (a, b) =>
+          (computeRatingFromDishes(a.dishes, a.rating) ?? 99) -
+          (computeRatingFromDishes(b.dishes, b.rating) ?? 99)
       )
     } else if (sortBy === 'name-asc') {
       sorted.sort((a, b) => a.name.localeCompare(b.name))
@@ -149,8 +200,112 @@ export function RestaurantList({ favoritesOnly = false, refreshKey = 0 }: Restau
       await restaurantsApi.remove(id)
       setRestaurants((prev) => prev.filter((item) => item.id !== id))
       setConfirmDeleteId((current) => (current === id ? null : current))
+      if (editingId === id) {
+        setEditingId(null)
+        setEditDraft(null)
+      }
     } catch (err: unknown) {
       setError(err instanceof Error ? err.message : 'Failed to delete restaurant')
+    } finally {
+      setBusyId(null)
+    }
+  }
+
+  const startEditing = (restaurant: Restaurant) => {
+    setConfirmDeleteId(null)
+    setEditingId(restaurant.id)
+    setEditDraft({
+      name: restaurant.name,
+      cuisine: restaurant.cuisine,
+      is_favorite: restaurant.is_favorite,
+      dishes: restaurant.dishes.map((d) => ({
+        id: d.id,
+        name: d.name,
+        rating: d.rating,
+        comment: d.comment,
+      })),
+    })
+  }
+
+  const cancelEditing = () => {
+    setEditingId(null)
+    setEditDraft(null)
+  }
+
+  const handleAddDraftDish = () => {
+    setEditDraft((prev) =>
+      prev
+        ? {
+            ...prev,
+            dishes: [...prev.dishes, { name: '', rating: null, comment: '' }],
+          }
+        : prev
+    )
+  }
+
+  const handleDraftDishChange = <K extends keyof DishItem>(
+    index: number,
+    field: K,
+    value: DishItem[K]
+  ) => {
+    setEditDraft((prev) => {
+      if (!prev) return prev
+      return {
+        ...prev,
+        dishes: prev.dishes.map((dish, i) => (i === index ? { ...dish, [field]: value } : dish)),
+      }
+    })
+  }
+
+  const handleRemoveDraftDish = (index: number) => {
+    setEditDraft((prev) => {
+      if (!prev) return prev
+      return {
+        ...prev,
+        dishes: prev.dishes.filter((_, i) => i !== index),
+      }
+    })
+  }
+
+  const handleSaveEdit = async (id: number) => {
+    if (!editDraft) return
+    const trimmedName = editDraft.name.trim()
+    const trimmedCuisine = editDraft.cuisine.trim()
+
+    if (!trimmedName || !trimmedCuisine) {
+      setError('Name and cuisine are required.')
+      return
+    }
+
+    const cleanedDishes = editDraft.dishes
+      .map((d) => ({
+        name: d.name.trim(),
+        rating: d.rating,
+        comment: d.comment.trim(),
+      }))
+      .filter((d) => d.name.length > 0)
+
+    const nextRating = computeRatingFromDishes(cleanedDishes, null)
+
+    setBusyId(id)
+    setError(null)
+    try {
+      const updated = await restaurantsApi.update(id, {
+        name: trimmedName,
+        cuisine: trimmedCuisine,
+        is_favorite: editDraft.is_favorite,
+        rating: nextRating,
+        dishes: cleanedDishes,
+      })
+
+      setRestaurants((prev) => {
+        const next = prev.map((item) => (item.id === updated.id ? updated : item))
+        return favoritesOnly ? next.filter((item) => item.is_favorite) : next
+      })
+      setEditingId(null)
+      setEditDraft(null)
+    } catch (err: unknown) {
+      setError(err instanceof Error ? err.message : 'Failed to update restaurant')
     } finally {
       setBusyId(null)
     }
@@ -244,7 +399,8 @@ export function RestaurantList({ favoritesOnly = false, refreshKey = 0 }: Restau
       <div style={{ display: 'grid', gap: '14px' }}>
         {visibleRestaurants.map((restaurant) => {
           const isConfirming = confirmDeleteId === restaurant.id
-          const dishRating = getDishBasedRating(restaurant)
+          const isEditing = editingId === restaurant.id && editDraft !== null
+          const dishRating = computeRatingFromDishes(restaurant.dishes, restaurant.rating)
 
           return (
             <article
@@ -289,6 +445,15 @@ export function RestaurantList({ favoritesOnly = false, refreshKey = 0 }: Restau
                     {restaurant.is_favorite ? '★ Favorited' : '☆ Favorite'}
                   </button>
 
+                  <button
+                    type="button"
+                    className="btn"
+                    disabled={busyId === restaurant.id}
+                    onClick={() => (isEditing ? cancelEditing() : startEditing(restaurant))}
+                  >
+                    {isEditing ? 'Close Edit' : 'Edit'}
+                  </button>
+
                   {!isConfirming ? (
                     <button
                       type="button"
@@ -324,6 +489,160 @@ export function RestaurantList({ favoritesOnly = false, refreshKey = 0 }: Restau
                   )}
                 </div>
               </div>
+
+              {isEditing && (
+                <div
+                  style={{
+                    borderTop: '1px solid var(--border)',
+                    paddingTop: '12px',
+                    display: 'grid',
+                    gap: '12px',
+                  }}
+                >
+                  <div style={{ display: 'flex', gap: '10px', flexWrap: 'wrap' }}>
+                    <input
+                      type="text"
+                      value={editDraft.name}
+                      onChange={(e) =>
+                        setEditDraft((prev) => (prev ? { ...prev, name: e.target.value } : prev))
+                      }
+                      placeholder="Restaurant name"
+                      aria-label="Edit restaurant name"
+                      style={{
+                        flex: '1 1 180px',
+                        padding: '8px 10px',
+                        borderRadius: '8px',
+                        border: '1px solid var(--border)',
+                        backgroundColor: 'var(--background)',
+                        color: 'var(--foreground)',
+                      }}
+                    />
+                    <input
+                      type="text"
+                      value={editDraft.cuisine}
+                      onChange={(e) =>
+                        setEditDraft((prev) => (prev ? { ...prev, cuisine: e.target.value } : prev))
+                      }
+                      placeholder="Cuisine"
+                      aria-label="Edit restaurant cuisine"
+                      style={{
+                        flex: '1 1 140px',
+                        padding: '8px 10px',
+                        borderRadius: '8px',
+                        border: '1px solid var(--border)',
+                        backgroundColor: 'var(--background)',
+                        color: 'var(--foreground)',
+                      }}
+                    />
+                  </div>
+
+                  <div style={{ display: 'grid', gap: '8px' }}>
+                    <div
+                      style={{
+                        display: 'flex',
+                        justifyContent: 'space-between',
+                        alignItems: 'center',
+                      }}
+                    >
+                      <strong style={{ fontSize: '0.875rem', color: 'var(--muted)' }}>
+                        Dishes
+                      </strong>
+                      <button
+                        type="button"
+                        className="btn"
+                        onClick={handleAddDraftDish}
+                        style={{ padding: '4px 10px', fontSize: '0.85rem' }}
+                      >
+                        + Add Dish
+                      </button>
+                    </div>
+
+                    {editDraft.dishes.map((dish, index) => (
+                      <div
+                        key={dish.id ?? `draft-${index}`}
+                        style={{
+                          display: 'grid',
+                          gap: '8px',
+                          padding: '10px',
+                          borderRadius: '8px',
+                          border: '1px solid var(--border)',
+                          backgroundColor: 'var(--background)',
+                        }}
+                      >
+                        <div
+                          style={{
+                            display: 'flex',
+                            flexWrap: 'wrap',
+                            alignItems: 'center',
+                            gap: '8px',
+                          }}
+                        >
+                          <input
+                            type="text"
+                            value={dish.name}
+                            onChange={(e) => handleDraftDishChange(index, 'name', e.target.value)}
+                            placeholder={`Dish #${index + 1} name`}
+                            style={{
+                              flex: '1 1 160px',
+                              padding: '7px 10px',
+                              borderRadius: '8px',
+                              border: '1px solid var(--border)',
+                              backgroundColor: 'var(--card, var(--background))',
+                              color: 'var(--foreground)',
+                            }}
+                          />
+                          <StarPicker
+                            value={dish.rating}
+                            onChange={(val) => handleDraftDishChange(index, 'rating', val)}
+                            label={`Edit dish ${index + 1} rating`}
+                          />
+                          <button
+                            type="button"
+                            className="btn"
+                            onClick={() => handleRemoveDraftDish(index)}
+                            style={{ padding: '4px 10px', fontSize: '0.8rem' }}
+                          >
+                            Remove
+                          </button>
+                        </div>
+
+                        <input
+                          type="text"
+                          value={dish.comment}
+                          onChange={(e) => handleDraftDishChange(index, 'comment', e.target.value)}
+                          placeholder="Dish comment"
+                          style={{
+                            padding: '7px 10px',
+                            borderRadius: '8px',
+                            border: '1px solid var(--border)',
+                            backgroundColor: 'var(--card, var(--background))',
+                            color: 'var(--foreground)',
+                          }}
+                        />
+                      </div>
+                    ))}
+                  </div>
+
+                  <div style={{ display: 'flex', gap: '8px', justifyContent: 'flex-end' }}>
+                    <button
+                      type="button"
+                      className="btn"
+                      disabled={busyId === restaurant.id}
+                      onClick={cancelEditing}
+                    >
+                      Cancel
+                    </button>
+                    <button
+                      type="button"
+                      className="btn btn-primary"
+                      disabled={busyId === restaurant.id}
+                      onClick={() => handleSaveEdit(restaurant.id)}
+                    >
+                      {busyId === restaurant.id ? 'Saving...' : 'Save Changes'}
+                    </button>
+                  </div>
+                </div>
+              )}
 
               {restaurant.dishes.length > 0 && (
                 <div
