@@ -7,3 +7,5 @@
 | 14.12. | 2.0 | frontendin alustava rakenne. Ulkonäön suunnittelu |
 | 15.12. | 2.0 | backendin CRUD-toiminnallisuudet. Frontend alustava ravintola näkymä |
 | 16.12 | 1.0| muokkasin ravintolan lisäysnäkymää, tein sivvujen välisen navigoinnin selkeämmäksi, sivujen välillä peruuttaminen toimii. |
+| 16.12. | 1.0 | frontendin refactorointi. |
+|  | 7.5 | yhteensä |

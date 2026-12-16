@@ -1,5 +1,7 @@
 import { useMemo, useState, type FormEvent } from 'react'
 import { restaurantsApi, type DishItem, type Restaurant } from '../api/restaurants'
+import { serializeCuisines } from '../utils/ratings'
+import { CuisineInput } from './CuisineInput'
 
 interface AddRestaurantFormProps {
   onAdded?: (restaurant: Restaurant) => void
@@ -61,7 +63,7 @@ function StarRating({ value, onChange, label }: StarRatingProps) {
 
 export function AddRestaurantForm({ onAdded }: AddRestaurantFormProps) {
   const [name, setName] = useState('')
-  const [cuisine, setCuisine] = useState('')
+  const [cuisines, setCuisines] = useState<string[]>([])
   const [isFavorite, setIsFavorite] = useState(false)
   const [dishes, setDishes] = useState<DishItem[]>([])
 
@@ -98,9 +100,16 @@ export function AddRestaurantForm({ onAdded }: AddRestaurantFormProps) {
 
   const handleSubmit = async (e: FormEvent) => {
     e.preventDefault()
-    setSubmitting(true)
     setError(null)
     setSuccess(false)
+
+    const serializedCuisine = serializeCuisines(cuisines)
+    if (!serializedCuisine) {
+      setError('Add at least one cuisine (press Enter or click + Add Cuisine).')
+      return
+    }
+
+    setSubmitting(true)
 
     const cleanedDishes = dishes
       .map((d) => ({
@@ -113,14 +122,14 @@ export function AddRestaurantForm({ onAdded }: AddRestaurantFormProps) {
     try {
       const created = await restaurantsApi.create({
         name: name.trim(),
-        cuisine: cuisine.trim(),
+        cuisine: serializedCuisine,
         rating: calculatedRating,
         is_favorite: isFavorite,
         dishes: cleanedDishes,
       })
 
       setName('')
-      setCuisine('')
+      setCuisines([])
       setIsFavorite(false)
       setDishes([])
       setSuccess(true)
@@ -148,14 +157,12 @@ export function AddRestaurantForm({ onAdded }: AddRestaurantFormProps) {
         </div>
 
         <div>
-          <label htmlFor="cuisine">Cuisine *</label>
-          <input
+          <label htmlFor="cuisine">Cuisines *</label>
+          <CuisineInput
             id="cuisine"
-            type="text"
-            required
-            value={cuisine}
-            onChange={(e) => setCuisine(e.target.value)}
-            placeholder="e.g. Italian"
+            cuisines={cuisines}
+            onChange={setCuisines}
+            placeholder="e.g. Italian, or Pizza, Kebab"
           />
         </div>
 
