@@ -1,4 +1,8 @@
+#editor configurations
 .idea/
+/.idea
+
+## environment variables
 .env
 .env.*
 !.env.example
