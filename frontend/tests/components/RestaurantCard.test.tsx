@@ -1,5 +1,6 @@
 import { fireEvent, render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
+import { MemoryRouter } from 'react-router-dom'
 import { describe, expect, it, vi } from 'vitest'
 import type { Restaurant } from '../../src/api/restaurants'
 import { RestaurantCard } from '../../src/components/RestaurantCard'
@@ -15,14 +16,14 @@ const restaurant: Restaurant = {
 
 function renderCard(onDelete = vi.fn(async () => true)) {
   render(
-    <RestaurantCard
-      restaurant={restaurant}
-      busy={false}
-      onToggleFavorite={vi.fn()}
-      onUpdate={vi.fn(async () => true)}
-      onDelete={onDelete}
-      onValidationError={vi.fn()}
-    />
+    <MemoryRouter>
+      <RestaurantCard
+        restaurant={restaurant}
+        busy={false}
+        onToggleFavorite={vi.fn()}
+        onDelete={onDelete}
+      />
+    </MemoryRouter>
   )
   return onDelete
 }

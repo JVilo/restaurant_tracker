@@ -10,12 +10,12 @@ interface RestaurantListProps {
   onNotice: (message: string, type?: NoticeType) => void
 }
 
-type SortBy = 'default' | 'rating-desc' | 'rating-asc' | 'name-asc'
+type SortBy = 'rating-desc' | 'rating-asc' | 'name-asc'
 
 export function RestaurantList({ favoritesOnly = false, refreshKey = 0, onNotice }: RestaurantListProps) {
   const [search, setSearch] = useState('')
   const [selectedCuisine, setSelectedCuisine] = useState('all')
-  const [sortBy, setSortBy] = useState<SortBy>('default')
+  const [sortBy, setSortBy] = useState<SortBy>('rating-desc')
 
   const {
     restaurants,
@@ -23,7 +23,6 @@ export function RestaurantList({ favoritesOnly = false, refreshKey = 0, onNotice
     error,
     busyId,
     toggleFavorite,
-    updateRestaurant,
     deleteRestaurant,
   } = useRestaurants({ favoritesOnly, search, refreshKey, onError: onNotice })
 
@@ -98,7 +97,6 @@ export function RestaurantList({ favoritesOnly = false, refreshKey = 0, onNotice
             fontSize: '0.9rem',
           }}
         >
-          <option value="default">Sort: Default</option>
           <option value="rating-desc">Rating: High to Low</option>
           <option value="rating-asc">Rating: Low to High</option>
           <option value="name-asc">Name: A–Z</option>
@@ -146,9 +144,7 @@ export function RestaurantList({ favoritesOnly = false, refreshKey = 0, onNotice
             restaurant={restaurant}
             busy={busyId === restaurant.id}
             onToggleFavorite={toggleFavorite}
-            onUpdate={updateRestaurant}
             onDelete={deleteRestaurant}
-            onValidationError={onNotice}
           />
         ))}
       </div>

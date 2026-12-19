@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from 'react'
-import { restaurantsApi, type Restaurant, type RestaurantUpdate } from '../api/restaurants'
+import { restaurantsApi, type Restaurant } from '../api/restaurants'
 
 interface UseRestaurantsOptions {
   favoritesOnly?: boolean
@@ -75,29 +75,6 @@ export function useRestaurants({
     [favoritesOnly, onError]
   )
 
-  const updateRestaurant = useCallback(
-    async (id: number, payload: RestaurantUpdate): Promise<boolean> => {
-      setBusyId(id)
-      setError(null)
-      try {
-        const updated = await restaurantsApi.update(id, payload)
-        setRestaurants((prev) => {
-          const next = prev.map((item) => (item.id === updated.id ? updated : item))
-          return favoritesOnly ? next.filter((item) => item.is_favorite) : next
-        })
-        return true
-      } catch (err: unknown) {
-        const message = err instanceof Error ? err.message : 'Failed to update restaurant'
-        setError(message)
-        onError(message)
-        return false
-      } finally {
-        setBusyId(null)
-      }
-    },
-    [favoritesOnly, onError]
-  )
-
   const deleteRestaurant = useCallback(async (id: number): Promise<boolean> => {
     setBusyId(id)
     setError(null)
@@ -122,7 +99,6 @@ export function useRestaurants({
     setError,
     busyId,
     toggleFavorite,
-    updateRestaurant,
     deleteRestaurant,
   }
 }

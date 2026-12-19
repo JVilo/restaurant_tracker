@@ -3,6 +3,7 @@ import { BrowserRouter, Route, Routes, useNavigate } from 'react-router-dom'
 import Navbar from './components/Navbar'
 import { AddRestaurantForm } from './components/AddRestaurantForm'
 import { RestaurantList } from './components/RestaurantList'
+import { RestaurantDetailPage } from './components/RestaurantDetailPage'
 import { StatusBanner, type NoticeType } from './components/StatusBanner'
 import './App.css'
 
@@ -28,7 +29,7 @@ function AppContent() {
 
   const handleRestaurantAdded = () => {
     setRefreshKey((prev) => prev + 1)
-    showNotice('Restaurant added.', 'success')
+    showNotice('Restaurant saved.', 'success')
     navigate('/')
   }
 
@@ -80,6 +81,24 @@ function AppContent() {
               </div>
               <AddRestaurantForm onAdded={handleRestaurantAdded} onNotice={showNotice} />
             </div>
+          }
+        />
+        <Route
+          path="/restaurants/:restaurantId"
+          element={
+            <RestaurantDetailPage
+              onError={showNotice}
+              onSaved={(message) => showNotice(message, 'success')}
+            />
+          }
+        />
+        <Route
+          path="/restaurants/:restaurantId/edit"
+          element={
+            <RestaurantDetailPage
+              onError={showNotice}
+              onSaved={(message) => showNotice(message, 'success')}
+            />
           }
         />
       </Routes>

@@ -1,14 +1,20 @@
+import os
+
 import pytest_asyncio
 from httpx import ASGITransport, AsyncClient
 from sqlalchemy.ext.asyncio import async_sessionmaker, create_async_engine
 
-from config.db import Base, get_db
-from main import app
-from models import Dish, Restaurant  # noqa: F401
+
+def pytest_configure() -> None:
+    os.environ.setdefault("DATABASE_URL", "sqlite+aiosqlite:///:memory:")
 
 
 @pytest_asyncio.fixture
 async def client():
+    from config.db import Base, get_db
+    from main import app
+    from models import Dish, Restaurant  # noqa: F401
+
     engine = create_async_engine("sqlite+aiosqlite:///:memory:")
     session_factory = async_sessionmaker(engine, expire_on_commit=False)
 

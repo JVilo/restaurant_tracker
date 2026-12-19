@@ -85,6 +85,8 @@ export const restaurantsApi = {
     return request<Restaurant[]>(`/api/restaurants${qs ? `?${qs}` : ''}`)
   },
 
+  get: (id: number) => request<Restaurant>(`/api/restaurants/${id}`),
+
   create: (payload: RestaurantCreate) =>
     request<Restaurant>('/api/restaurants', {
       method: 'POST',

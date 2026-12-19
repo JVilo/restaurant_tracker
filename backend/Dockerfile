@@ -8,5 +8,8 @@ COPY pyproject.toml uv.lock ./
 
 FROM base AS prod
 RUN uv sync --frozen --no-dev
-COPY main.py .
+COPY main.py schemas.py ./
+COPY config ./config
+COPY models ./models
+COPY routes ./routes
 CMD ["uv", "run", "--no-dev", "fastapi", "run", "main.py", "--host", "0.0.0.0", "--port", "8000"]

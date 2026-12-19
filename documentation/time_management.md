@@ -10,5 +10,6 @@
 | | 1.0 | frontendin refactorointi.|
 | 19.12. | 1.0 | errorin ja ilmoituksen näyttäminen selvemmin. |
 |  | 1.0 | testien lisääminen frontendiin ja backendiin, lisäksi prepush hookin käyttöönotto. |
+|  | 1.0 | ravintolan lisäämislogiikkaa muokattu. dockercompose tiedosto tuotantoon parannettu. |
 
-|  | 9.5 | yhteensä |
+|  | 10.5 | yhteensä |
