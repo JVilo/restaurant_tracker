@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react'
+import { useMemo, useState } from 'react'
 import type { NoticeType } from './StatusBanner'
 import { useRestaurants } from '../hooks/useRestaurants'
 import { getRestaurantDisplayRating, parseCuisines } from '../utils/ratings'
@@ -40,18 +40,17 @@ export function RestaurantList({ favoritesOnly = false, refreshKey = 0, onNotice
     return Array.from(map.entries()).sort((a, b) => a[1].localeCompare(b[1]))
   }, [restaurants])
 
-  useEffect(() => {
-    if (selectedCuisine !== 'all' && !cuisineOptions.some(([key]) => key === selectedCuisine)) {
-      setSelectedCuisine('all')
-    }
-  }, [cuisineOptions, selectedCuisine])
+  const activeCuisine =
+    selectedCuisine === 'all' || cuisineOptions.some(([key]) => key === selectedCuisine)
+      ? selectedCuisine
+      : 'all'
 
   const visibleRestaurants = useMemo(() => {
     const filtered =
-      selectedCuisine === 'all'
+      activeCuisine === 'all'
         ? restaurants
         : restaurants.filter((r) =>
-            parseCuisines(r.cuisine).some((c) => c.toLowerCase() === selectedCuisine)
+            parseCuisines(r.cuisine).some((c) => c.toLowerCase() === activeCuisine)
           )
 
     const sorted = [...filtered]
@@ -63,7 +62,7 @@ export function RestaurantList({ favoritesOnly = false, refreshKey = 0, onNotice
       sorted.sort((a, b) => a.name.localeCompare(b.name))
     }
     return sorted
-  }, [restaurants, selectedCuisine, sortBy])
+  }, [restaurants, activeCuisine, sortBy])
 
   return (
     <div style={{ display: 'grid', gap: '16px' }}>
@@ -114,7 +113,7 @@ export function RestaurantList({ favoritesOnly = false, refreshKey = 0, onNotice
       <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap', alignItems: 'center' }}>
         <button
           type="button"
-          className={`btn ${selectedCuisine === 'all' ? 'btn-primary' : ''}`}
+          className={`btn ${activeCuisine === 'all' ? 'btn-primary' : ''}`}
           onClick={() => setSelectedCuisine('all')}
           style={{ padding: '5px 12px', fontSize: '0.85rem' }}
         >
@@ -124,7 +123,7 @@ export function RestaurantList({ favoritesOnly = false, refreshKey = 0, onNotice
           <button
             key={key}
             type="button"
-            className={`btn ${selectedCuisine === key ? 'btn-primary' : ''}`}
+            className={`btn ${activeCuisine === key ? 'btn-primary' : ''}`}
             onClick={() => setSelectedCuisine(key)}
             style={{ padding: '5px 12px', fontSize: '0.85rem' }}
           >
