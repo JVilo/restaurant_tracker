@@ -1,0 +1,62 @@
+services:
+  db:
+    image: postgres:17-alpine
+    environment:
+      POSTGRES_USER: restaurant_test
+      POSTGRES_PASSWORD: restaurant_test
+      POSTGRES_DB: restaurant_tracker_test
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U restaurant_test -d restaurant_tracker_test"]
+      interval: 2s
+      timeout: 2s
+      retries: 20
+
+  backend:
+    build:
+      context: ./backend
+      dockerfile: dev.Dockerfile
+    command: ["uv", "run", "fastapi", "dev", "main.py", "--host", "0.0.0.0", "--port", "8000"]
+    environment:
+      DATABASE_URL: postgresql+asyncpg://restaurant_test:restaurant_test@db:5432/restaurant_tracker_test
+    depends_on:
+      db:
+        condition: service_healthy
+    healthcheck:
+      test:
+        [
+          "CMD",
+          "python",
+          "-c",
+          "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/api/health')",
+        ]
+      interval: 2s
+      timeout: 2s
+      retries: 30
+
+  frontend:
+    build:
+      context: ./frontend
+      dockerfile: dev.Dockerfile
+    command: ["npm", "run", "dev", "--", "--host", "0.0.0.0"]
+    environment:
+      VITE_API_URL: http://backend:8000
+    depends_on:
+      backend:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:5173').then(r => process.exit(r.ok ? 0 : 1)).catch(() => process.exit(1))"]
+      interval: 2s
+      timeout: 2s
+      retries: 30
+
+  backend-tests:
+    build:
+      context: ./backend
+      dockerfile: dev.Dockerfile
+    command: ["uv", "run", "pytest"]
+
+  frontend-tests:
+    build:
+      context: ./frontend
+      dockerfile: dev.Dockerfile
+    command: ["sh", "-c", "npm run lint && npm test && npm run build"]
