@@ -1,10 +1,12 @@
 import { useMemo, useState, type FormEvent } from 'react'
 import { restaurantsApi, type DishItem, type Restaurant } from '../api/restaurants'
-import { serializeCuisines } from '../utils/ratings'
+import type { NoticeType } from './StatusBanner'
+import { serializeCuisines, validateRestaurantName } from '../utils/ratings'
 import { CuisineInput } from './CuisineInput'
 
 interface AddRestaurantFormProps {
   onAdded?: (restaurant: Restaurant) => void
+  onNotice: (message: string, type?: NoticeType) => void
 }
 
 interface StarRatingProps {
@@ -61,15 +63,13 @@ function StarRating({ value, onChange, label }: StarRatingProps) {
   )
 }
 
-export function AddRestaurantForm({ onAdded }: AddRestaurantFormProps) {
+export function AddRestaurantForm({ onAdded, onNotice }: AddRestaurantFormProps) {
   const [name, setName] = useState('')
   const [cuisines, setCuisines] = useState<string[]>([])
   const [isFavorite, setIsFavorite] = useState(false)
   const [dishes, setDishes] = useState<DishItem[]>([])
 
   const [submitting, setSubmitting] = useState(false)
-  const [error, setError] = useState<string | null>(null)
-  const [success, setSuccess] = useState(false)
 
   const handleAddDish = () => {
     setDishes((prev) => [...prev, { name: '', rating: null, comment: '' }])
@@ -100,15 +100,14 @@ export function AddRestaurantForm({ onAdded }: AddRestaurantFormProps) {
 
   const handleSubmit = async (e: FormEvent) => {
     e.preventDefault()
-    setError(null)
-    setSuccess(false)
 
-    const serializedCuisine = serializeCuisines(cuisines)
-    if (!serializedCuisine) {
-      setError('Add at least one cuisine (press Enter or click + Add Cuisine).')
+    const nameError = validateRestaurantName(name)
+    if (nameError) {
+      onNotice(nameError)
       return
     }
 
+    const serializedCuisine = serializeCuisines(cuisines)
     setSubmitting(true)
 
     const cleanedDishes = dishes
@@ -132,17 +131,16 @@ export function AddRestaurantForm({ onAdded }: AddRestaurantFormProps) {
       setCuisines([])
       setIsFavorite(false)
       setDishes([])
-      setSuccess(true)
       onAdded?.(created)
     } catch (err: unknown) {
-      setError(err instanceof Error ? err.message : 'Failed to add restaurant')
+      onNotice(err instanceof Error ? err.message : 'Failed to add restaurant')
     } finally {
       setSubmitting(false)
     }
   }
 
   return (
-    <form className="form-card" onSubmit={handleSubmit}>
+    <form className="form-card" noValidate onSubmit={handleSubmit}>
       <div style={{ display: 'grid', gap: '14px' }}>
         <div>
           <label htmlFor="restaurant-name">Name *</label>
@@ -150,6 +148,7 @@ export function AddRestaurantForm({ onAdded }: AddRestaurantFormProps) {
             id="restaurant-name"
             type="text"
             required
+            minLength={2}
             value={name}
             onChange={(e) => setName(e.target.value)}
             placeholder="e.g. Pasta Corner"
@@ -157,7 +156,7 @@ export function AddRestaurantForm({ onAdded }: AddRestaurantFormProps) {
         </div>
 
         <div>
-          <label htmlFor="cuisine">Cuisines *</label>
+          <label htmlFor="cuisine">Cuisines (optional)</label>
           <CuisineInput
             id="cuisine"
             cuisines={cuisines}
@@ -248,9 +247,6 @@ export function AddRestaurantForm({ onAdded }: AddRestaurantFormProps) {
           />
           Mark as favorite
         </label>
-
-        {error && <p style={{ color: '#ef4444' }}>{error}</p>}
-        {success && <p style={{ color: '#22c55e' }}>Restaurant added!</p>}
 
         <div>
           <button className="btn btn-primary" type="submit" disabled={submitting}>

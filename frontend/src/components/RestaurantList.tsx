@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from 'react'
+import type { NoticeType } from './StatusBanner'
 import { useRestaurants } from '../hooks/useRestaurants'
 import { getRestaurantDisplayRating, parseCuisines } from '../utils/ratings'
 import { RestaurantCard } from './RestaurantCard'
@@ -6,11 +7,12 @@ import { RestaurantCard } from './RestaurantCard'
 interface RestaurantListProps {
   favoritesOnly?: boolean
   refreshKey?: number
+  onNotice: (message: string, type?: NoticeType) => void
 }
 
 type SortBy = 'default' | 'rating-desc' | 'rating-asc' | 'name-asc'
 
-export function RestaurantList({ favoritesOnly = false, refreshKey = 0 }: RestaurantListProps) {
+export function RestaurantList({ favoritesOnly = false, refreshKey = 0, onNotice }: RestaurantListProps) {
   const [search, setSearch] = useState('')
   const [selectedCuisine, setSelectedCuisine] = useState('all')
   const [sortBy, setSortBy] = useState<SortBy>('default')
@@ -19,12 +21,11 @@ export function RestaurantList({ favoritesOnly = false, refreshKey = 0 }: Restau
     restaurants,
     loading,
     error,
-    setError,
     busyId,
     toggleFavorite,
     updateRestaurant,
     deleteRestaurant,
-  } = useRestaurants({ favoritesOnly, search, refreshKey })
+  } = useRestaurants({ favoritesOnly, search, refreshKey, onError: onNotice })
 
   const cuisineOptions = useMemo(() => {
     const map = new Map<string, string>()
@@ -133,7 +134,6 @@ export function RestaurantList({ favoritesOnly = false, refreshKey = 0 }: Restau
       </div>
 
       {loading && <p style={{ color: 'var(--muted)' }}>Loading restaurants...</p>}
-      {error && <p style={{ color: '#ef4444' }}>{error}</p>}
       {!loading && !error && visibleRestaurants.length === 0 && (
         <div className="form-card" style={{ textAlign: 'center', color: 'var(--muted)' }}>
           No restaurants match this filter.
@@ -149,7 +149,7 @@ export function RestaurantList({ favoritesOnly = false, refreshKey = 0 }: Restau
             onToggleFavorite={toggleFavorite}
             onUpdate={updateRestaurant}
             onDelete={deleteRestaurant}
-            onValidationError={setError}
+            onValidationError={onNotice}
           />
         ))}
       </div>

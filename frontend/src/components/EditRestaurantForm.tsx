@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import type { DishItem, Restaurant, RestaurantUpdate } from '../api/restaurants'
-import { computeRatingFromDishes, parseCuisines, serializeCuisines } from '../utils/ratings'
+import { computeRatingFromDishes, parseCuisines, serializeCuisines, validateRestaurantName } from '../utils/ratings'
 import { CuisineInput } from './CuisineInput'
 import { StarRatingInput } from './StarRating'
 
@@ -42,8 +42,9 @@ export function EditRestaurantForm({
     const trimmedName = name.trim()
     const serializedCuisine = serializeCuisines(cuisines)
 
-    if (!trimmedName || !serializedCuisine) {
-      onValidationError('Name and at least one cuisine are required.')
+    const nameError = validateRestaurantName(trimmedName)
+    if (nameError) {
+      onValidationError(nameError)
       return
     }
 

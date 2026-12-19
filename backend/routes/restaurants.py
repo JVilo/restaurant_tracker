@@ -1,5 +1,6 @@
 from fastapi import APIRouter, Depends, HTTPException, Query, status
 from sqlalchemy import or_, select
+from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from config.db import get_db
@@ -59,7 +60,11 @@ async def create_restaurant(
         dishes=dish_models,
     )
     db.add(restaurant)
-    await db.commit()
+    try:
+        await db.commit()
+    except IntegrityError as exc:
+        await db.rollback()
+        raise HTTPException(status_code=409, detail="Restaurant could not be created") from exc
     await db.refresh(restaurant)
     return restaurant
 
@@ -86,7 +91,11 @@ async def update_restaurant(
     for field, value in updates.items():
         setattr(restaurant, field, value)
 
-    await db.commit()
+    try:
+        await db.commit()
+    except IntegrityError as exc:
+        await db.rollback()
+        raise HTTPException(status_code=409, detail="Restaurant could not be updated") from exc
     await db.refresh(restaurant)
     return restaurant
 

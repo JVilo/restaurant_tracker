@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import type { Restaurant, RestaurantUpdate } from '../api/restaurants'
 import { getRestaurantDisplayRating, parseCuisines } from '../utils/ratings'
 import { EditRestaurantForm } from './EditRestaurantForm'
@@ -23,15 +23,28 @@ export function RestaurantCard({
 }: RestaurantCardProps) {
   const [editing, setEditing] = useState(false)
   const [confirmingDelete, setConfirmingDelete] = useState(false)
+  const deleteDialog = useRef<HTMLDialogElement>(null)
 
   const rating = getRestaurantDisplayRating(restaurant)
   const cuisines = parseCuisines(restaurant.cuisine)
+
+  useEffect(() => {
+    const dialog = deleteDialog.current
+    if (!confirmingDelete || !dialog) return
+
+    dialog.showModal()
+    return () => {
+      if (dialog.open) dialog.close()
+    }
+  }, [confirmingDelete])
 
   const handleConfirmDelete = async () => {
     const ok = await onDelete(restaurant.id)
     if (ok) {
       setConfirmingDelete(false)
       setEditing(false)
+    } else {
+      setConfirmingDelete(false)
     }
   }
 
@@ -86,38 +99,50 @@ export function RestaurantCard({
             {editing ? 'Close Edit' : 'Edit'}
           </button>
 
-          {!confirmingDelete ? (
-            <button
-              type="button"
-              className="btn"
-              disabled={busy}
-              onClick={() => setConfirmingDelete(true)}
-            >
-              Delete
-            </button>
-          ) : (
-            <>
-              <button
-                type="button"
-                className="btn"
-                disabled={busy}
-                onClick={handleConfirmDelete}
-                style={{ borderColor: '#ef4444', color: '#ef4444' }}
-              >
-                {busy ? 'Deleting...' : `Delete "${restaurant.name}"?`}
-              </button>
-              <button
-                type="button"
-                className="btn"
-                disabled={busy}
-                onClick={() => setConfirmingDelete(false)}
-              >
-                Cancel
-              </button>
-            </>
-          )}
+          <button
+            type="button"
+            className="btn"
+            disabled={busy}
+            onClick={() => setConfirmingDelete(true)}
+          >
+            Delete
+          </button>
         </div>
       </div>
+
+      <dialog
+        ref={deleteDialog}
+        className="confirmation-dialog"
+        aria-labelledby={`delete-title-${restaurant.id}`}
+        onCancel={(event) => {
+          event.preventDefault()
+          setConfirmingDelete(false)
+        }}
+      >
+        <h2 id={`delete-title-${restaurant.id}`}>Delete restaurant?</h2>
+        <p>
+          Are you sure you want to delete <strong>{restaurant.name}</strong>? This action cannot be
+          undone.
+        </p>
+        <div className="confirmation-dialog-actions">
+          <button
+            type="button"
+            className="btn"
+            disabled={busy}
+            onClick={() => setConfirmingDelete(false)}
+          >
+            Cancel
+          </button>
+          <button
+            type="button"
+            className="btn btn-danger"
+            disabled={busy}
+            onClick={handleConfirmDelete}
+          >
+            {busy ? 'Deleting...' : 'Delete'}
+          </button>
+        </div>
+      </dialog>
 
       {editing && (
         <EditRestaurantForm

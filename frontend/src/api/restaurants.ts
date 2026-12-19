@@ -33,13 +33,18 @@ export interface RestaurantUpdate {
 }
 
 async function request<T>(path: string, init?: RequestInit): Promise<T> {
-  const response = await fetch(`${API_BASE_URL}${path}`, {
-    ...init,
-    headers: {
-      'Content-Type': 'application/json',
-      ...init?.headers,
-    },
-  })
+  let response: Response
+  try {
+    response = await fetch(`${API_BASE_URL}${path}`, {
+      ...init,
+      headers: {
+        'Content-Type': 'application/json',
+        ...init?.headers,
+      },
+    })
+  } catch {
+    throw new Error('Unable to connect to the server. Please try again.')
+  }
 
   if (!response.ok) {
     let message = `Request failed with status ${response.status}`
@@ -47,6 +52,10 @@ async function request<T>(path: string, init?: RequestInit): Promise<T> {
       const errorBody = await response.json()
       if (typeof errorBody?.detail === 'string') {
         message = errorBody.detail
+      } else if (Array.isArray(errorBody?.detail)) {
+        message = errorBody.detail
+          .map((item: { loc?: unknown[]; msg?: string }) => item.msg ?? 'Invalid value')
+          .join('; ')
       }
     } catch {
       // Ignore JSON parse errors on non-JSON error responses

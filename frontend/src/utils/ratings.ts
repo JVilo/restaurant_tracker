@@ -29,6 +29,17 @@ export function serializeCuisines(cuisines: string[]): string {
   return parseCuisines(cuisines).join(', ')
 }
 
+export function validateRestaurantName(value: string): string | null {
+  const name = value.trim()
+  if (name.length < 2) {
+    return 'Restaurant name must contain at least 2 characters.'
+  }
+  if (!/[^\W_]/u.test(name) && !/\d/u.test(name)) {
+    return 'Restaurant name must contain at least one letter or number.'
+  }
+  return null
+}
+
 export function computeRatingFromDishes(
   dishes: DishItem[],
   fallback: number | null = null

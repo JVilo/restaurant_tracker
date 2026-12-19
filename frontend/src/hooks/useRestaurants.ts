@@ -5,12 +5,14 @@ interface UseRestaurantsOptions {
   favoritesOnly?: boolean
   search?: string
   refreshKey?: number
+  onError: (message: string) => void
 }
 
 export function useRestaurants({
   favoritesOnly = false,
   search = '',
   refreshKey = 0,
+  onError,
 }: UseRestaurantsOptions) {
   const [restaurants, setRestaurants] = useState<Restaurant[]>([])
   const [loading, setLoading] = useState(true)
@@ -33,7 +35,9 @@ export function useRestaurants({
         }
       } catch (err: unknown) {
         if (active) {
-          setError(err instanceof Error ? err.message : 'Failed to load restaurants')
+          const message = err instanceof Error ? err.message : 'Failed to load restaurants'
+          setError(message)
+          onError(message)
         }
       } finally {
         if (active) {
@@ -46,7 +50,7 @@ export function useRestaurants({
     return () => {
       active = false
     }
-  }, [favoritesOnly, search, refreshKey])
+  }, [favoritesOnly, onError, search, refreshKey])
 
   const toggleFavorite = useCallback(
     async (restaurant: Restaurant) => {
@@ -61,12 +65,14 @@ export function useRestaurants({
           return favoritesOnly ? next.filter((item) => item.is_favorite) : next
         })
       } catch (err: unknown) {
-        setError(err instanceof Error ? err.message : 'Failed to update favorite')
+        const message = err instanceof Error ? err.message : 'Failed to update favorite'
+        setError(message)
+        onError(message)
       } finally {
         setBusyId(null)
       }
     },
-    [favoritesOnly]
+    [favoritesOnly, onError]
   )
 
   const updateRestaurant = useCallback(
@@ -81,13 +87,15 @@ export function useRestaurants({
         })
         return true
       } catch (err: unknown) {
-        setError(err instanceof Error ? err.message : 'Failed to update restaurant')
+        const message = err instanceof Error ? err.message : 'Failed to update restaurant'
+        setError(message)
+        onError(message)
         return false
       } finally {
         setBusyId(null)
       }
     },
-    [favoritesOnly]
+    [favoritesOnly, onError]
   )
 
   const deleteRestaurant = useCallback(async (id: number): Promise<boolean> => {
@@ -98,12 +106,14 @@ export function useRestaurants({
       setRestaurants((prev) => prev.filter((item) => item.id !== id))
       return true
     } catch (err: unknown) {
-      setError(err instanceof Error ? err.message : 'Failed to delete restaurant')
+      const message = err instanceof Error ? err.message : 'Failed to delete restaurant'
+      setError(message)
+      onError(message)
       return false
     } finally {
       setBusyId(null)
     }
-  }, [])
+  }, [onError])
 
   return {
     restaurants,
